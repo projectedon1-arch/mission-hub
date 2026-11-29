@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #FBF8F1;
+  --color-ink: #1B2A3A;
+  --color-muted: #4A4F47;
+  --color-line: #E1D8C4;
+  --color-gold: #D9A93F;
+  --color-gold-dark: #6F500F;
+  --color-gold-light: #F6E3B5;
+  --color-olive: #3F5A3C;
+  --font-serif: "DM Serif Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+html, body { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+h1, h2, .font-serif { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-white p-6; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition; }
+  .btn-gold { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition bg-gold text-ink hover:bg-[#c99a33]; }
+  .btn-ink { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition bg-ink text-paper hover:bg-[#25384c]; }
+  .btn-line { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition border border-ink/30 text-ink hover:border-ink; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .input { @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-gold focus:ring-2 focus:ring-gold/30; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.14em] text-gold-dark; }
+  .pill { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .tbl { @apply w-full text-left text-sm; }
+  .tbl th { @apply border-b border-line px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted; }
+  .tbl td { @apply border-b border-line/70 px-3 py-2.5 align-top; }
+}
+
+:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
