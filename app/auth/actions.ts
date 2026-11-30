@@ -22,7 +22,7 @@ export async function magicLink(fd: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${siteUrl()}/auth/callback`, shouldCreateUser: false },
+    options: { emailRedirectTo: `${await siteUrl()}/auth/callback`, shouldCreateUser: false },
   });
   if (error) redirect(`/sign-in?error=${enc("We could not send a link to that address. If you are new, create an account first.")}`);
   redirect(`/sign-in?ok=${enc("Check your email for a sign-in link.")}`);
@@ -43,7 +43,7 @@ export async function signUp(fd: FormData) {
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name }, emailRedirectTo: `${siteUrl()}/auth/callback?next=/onboarding` },
+    options: { data: { full_name }, emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding` },
   });
   if (error) redirect(`/sign-up?error=${enc(error.message)}`);
   redirect(`/sign-in?ok=${enc("Account created. Check your email to confirm your address, then sign in.")}`);
@@ -52,7 +52,7 @@ export async function signUp(fd: FormData) {
 export async function forgotPassword(fd: FormData) {
   const email = String(fd.get("email") || "").trim();
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/account/password` });
+  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${await siteUrl()}/auth/callback?next=/account/password` });
   redirect(`/forgot-password?ok=${enc("If that email has an account, a reset link is on its way.")}`);
 }
 
