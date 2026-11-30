@@ -11,7 +11,7 @@ export function ShareLink({ path, message, subject }: { path: string; message?: 
   return (
     <div className="space-y-2.5">
       <div className="flex gap-2">
-        <input readOnly value={url} className="input num text-[12.5px]" aria-label="Link for your parent or guardian" onFocus={(e) => e.currentTarget.select()} />
+        <input readOnly value={url} className="input num text-[12.5px]" aria-label="Link to share" onFocus={(e) => e.currentTarget.select()} />
         <button type="button" className="btn-secondary shrink-0" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} }}>
           {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copied" : "Copy"}
         </button>

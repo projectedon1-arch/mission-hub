@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ageFrom, isStaff, isInstructor, requireProfile } from "@/lib/auth";
-import { ROLES } from "@/lib/volunteer";
+import { parseVolunteerApplication } from "@/lib/volunteerApp";
 
 const enc = encodeURIComponent;
 function fail(step: number, m: string): never {
@@ -32,7 +32,8 @@ export async function saveAbout(fd: FormData) {
 
   const update: Record<string, unknown> = { full_name: name.data, phone: phone.data };
   if (path === "team") {
-    if (!isInstructor(profile.role)) redirect("/onboarding");
+    const invitedVolunteer = profile.role === "volunteer" && user.user_metadata?.requested_role === "team";
+    if (!isInstructor(profile.role) && !invitedVolunteer) redirect("/onboarding");
     const ec = String(fd.get("emergency_contact") || "").trim();
     if (ec.length < 5) fail(0, "Add an emergency contact name and phone number.");
     if (fd.get("conduct") !== "on") fail(0, "Please confirm the code of conduct.");
@@ -110,19 +111,11 @@ export async function choosePrograms(fd: FormData) {
 }
 
 /** Volunteer step 2: application. */
-const App = z.object({
-  availability: z.string().trim().min(3, "Tell us when you are available").max(500),
-  motivation: z.string().trim().min(10, "Tell us a little about why you want to serve").max(2000),
-  reference_1: z.string().trim().min(5, "Add a first reference (name, relationship, phone or email)").max(300),
-  reference_2: z.string().trim().min(5, "Add a second reference").max(300),
-});
 export async function applyVolunteer(fd: FormData) {
   const { supabase, user } = await requireProfile({ allowNotOnboarded: true });
-  const p = App.safeParse(Object.fromEntries(fd));
-  if (!p.success) fail(1, p.error.issues[0].message);
-  const roles = fd.getAll("roles").map(String).filter((r) => ROLES.includes(r));
-  if (roles.length === 0) fail(1, "Choose at least one way to serve.");
-  const { error } = await supabase.from("volunteer_applications").insert({ user_id: user.id, roles, ...p.data });
+  const parsed = parseVolunteerApplication(fd);
+  if ("error" in parsed) fail(1, parsed.error);
+  const { error } = await supabase.from("volunteer_applications").insert({ user_id: user.id, ...(parsed as { row: Record<string, unknown> }).row });
   if (error && error.code !== "23505") fail(1, error.message);
   return finish();
 }

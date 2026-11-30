@@ -211,7 +211,7 @@ async function VolunteerHome({ supabase, profile }: { supabase: Supa; profile: P
       <Panel title="Your volunteer journey" action={app && <span className="num text-[12px] text-muted">Applied {fmtDate(app.created_at)}</span>}>
         {!app ? (
           <Empty icon={UserPlus} title="You haven't applied yet" action={<Link href="/volunteer" className="btn-primary">Start your application</Link>}>
-            It takes about five minutes. You'll need two references who are not family.
+            It takes about ten minutes. You'll need two references who are not family.
           </Empty>
         ) : (
           <>

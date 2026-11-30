@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Shell } from "@/components/Shell";
 import { StageTrack } from "@/components/StageTrack";
-import { Field, KeyValue, Notice, PageHeader, Panel, fmtDate } from "@/components/ui";
+import { Badge, Field, KeyValue, Notice, PageHeader, Panel, fmtDate } from "@/components/ui";
 import { requireProfile } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
 import { STAGES } from "@/lib/volunteer";
@@ -42,19 +42,30 @@ export default async function VolunteerRecord({ params, searchParams }: { params
 
   return (
     <Shell profile={profile}>
-      <PageHeader crumbs={[{ href: "/staff/volunteers", label: "Screening" }]} title={a.profiles?.full_name ?? "Volunteer"} description={`Applied ${fmtDate(a.created_at)} · ${a.roles.join(", ")}`} />
+      <PageHeader crumbs={[{ href: "/staff/volunteers", label: "Screening" }]} title={a.profiles?.full_name ?? "Volunteer"} description={`${a.position ? "Team member" : "Applied"} ${fmtDate(a.created_at)} · ${a.position ?? a.roles.join(", ")}`} />
       <Notice ok={ok} error={error} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <Panel title="Progress">{idx >= 0 ? <StageTrack index={idx} /> : <p className="text-[13px] text-muted">This application is {a.stage}.</p>}</Panel>
           <Panel title="Application">
-            <KeyValue items={[
+            <KeyValue items={([
+              ["Position", a.position],
               ["Phone", a.profiles?.phone ?? "Not given"],
+              ["Lives in", a.location],
+              ["Best contact", a.contact_pref],
               ["Availability", a.availability],
+              ["Skills and experience", a.skills],
               ["Why they want to serve", a.motivation],
+              ["Worked with youth", a.youth_experience == null ? null : a.youth_experience ? `Yes${a.youth_detail ? `: ${a.youth_detail}` : ""}` : "No"],
+              ["Safeguarding answer", a.scenario],
+              ["Faith", a.faith_fit ? `${a.faith_fit}${a.church ? ` · ${a.church}` : ""}` : null],
               ["Reference 1", a.reference_1],
               ["Reference 2", a.reference_2],
-            ]} />
+              ["Criminal record", a.record_disclosed == null ? null : a.record_disclosed ? <Badge key="r" tone="warn">Disclosed: talk in confidence</Badge> : "None declared"],
+              ["Support needs", a.access_needs],
+              ["Heard about us", a.heard],
+              ["Signed", a.signature ? `${a.signature}, ${fmtDate(a.declared_at)}` : null],
+            ] as [string, React.ReactNode][]).filter(([, v]) => v != null && v !== "")} />
           </Panel>
         </div>
         <Panel title="Screening record">

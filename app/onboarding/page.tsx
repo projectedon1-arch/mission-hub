@@ -6,7 +6,8 @@ import { Avatar, Badge, Field, Notice } from "@/components/ui";
 import { ageFrom, isInstructor, requireProfile } from "@/lib/auth";
 import { PATHS, isSelfPath } from "@/lib/paths";
 import { msg, type SP } from "@/lib/site";
-import { ROLES } from "@/lib/volunteer";
+import { ROLE_SLUGS } from "@/lib/volunteer";
+import { VolunteerForm } from "@/components/VolunteerForm";
 import { addChild, applyVolunteer, choosePath, choosePrograms, saveAbout } from "./actions";
 
 export const metadata = { title: "Set up your account" };
@@ -26,7 +27,7 @@ export default async function Onboarding({ searchParams }: { searchParams: SP })
   const requested = user.user_metadata?.requested_role as string | undefined;
 
   // Which journey is this person on?
-  const path: keyof typeof STEPS | "choose" | "no-invite" = isInstructor(profile.role)
+  const path: keyof typeof STEPS | "choose" | "no-invite" = isInstructor(profile.role) || (profile.role === "volunteer" && requested === "team")
     ? "team"
     : requested === "team"
       ? "no-invite"
@@ -197,31 +198,11 @@ export default async function Onboarding({ searchParams }: { searchParams: SP })
   }
 
   /* ---------- Volunteer step 2: application ---------- */
+  const interest = ROLE_SLUGS[String(user.user_metadata?.role_interest ?? "")];
   return (
-    <Wizard steps={steps} current={1} title="Your application" lede="Every adult who serves with young people is referenced, checked and trained first. Your references should not be family members.">
+    <Wizard steps={steps} current={1} title="Your application" lede="Every adult who serves is referenced, checked and trained first. It takes about ten minutes, and we read every application ourselves.">
       <Notice error={error} />
-      <form action={applyVolunteer} className="panel panel-body space-y-5">
-        <fieldset>
-          <legend className="label">How would you like to serve?</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {ROLES.map((r) => (
-              <label key={r} className="flex items-center gap-2.5 rounded-md border border-line-2 bg-surface px-3 py-2.5 text-[13px] has-[:checked]:border-claret has-[:checked]:bg-claret-wash/50">
-                <input type="checkbox" name="roles" value={r} className="accent-[#7D1F2E]" /> {r}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <Field label="When are you available?" htmlFor="av"><input className="input" id="av" name="availability" placeholder="For example: Saturday mornings, one weekday evening" required /></Field>
-        <Field label="Why do you want to serve?" htmlFor="mo"><textarea className="input" id="mo" name="motivation" rows={3} required /></Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Reference 1" htmlFor="r1" hint="Name, relationship, phone or email."><input className="input" id="r1" name="reference_1" required /></Field>
-          <Field label="Reference 2" htmlFor="r2" hint="Not a family member."><input className="input" id="r2" name="reference_2" required /></Field>
-        </div>
-        <div className="flex items-center justify-between border-t border-line pt-4">
-          <Link href="/onboarding?step=0" className="text-[13px] text-muted hover:text-ink">Back</Link>
-          <button className="btn-primary">Submit application <ArrowRight size={15} /></button>
-        </div>
-      </form>
+      <VolunteerForm action={applyVolunteer} defaultRoles={interest ? [interest] : []} backHref="/onboarding?step=0" />
     </Wizard>
   );
 }

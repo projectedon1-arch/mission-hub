@@ -4,6 +4,7 @@ import { AuthFrame } from "@/components/AuthFrame";
 import { ShareLink } from "@/components/ShareLink";
 import { Field, Notice } from "@/components/ui";
 import { PATHS, isSelfPath } from "@/lib/paths";
+import { TEAM_FORM_URL } from "@/lib/volunteer";
 import { msg, type SP } from "@/lib/site";
 import { signUp } from "../auth/actions";
 
@@ -45,7 +46,10 @@ export default async function SignUp({ searchParams }: { searchParams: SP }) {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-[12.5px] text-muted">Joining our team as an instructor or staff member? <Link className="underline underline-offset-2 hover:text-ink" href="/sign-up?as=team">Use your invite</Link>.</p>
+        <div className="mt-4 space-y-1.5 text-[12.5px] text-muted">
+          <p>Want to teach, mentor or lead a program? <a className="underline underline-offset-2 hover:text-ink" href={TEAM_FORM_URL}>Apply for a team role</a> on our website. Accepted applicants receive an invite.</p>
+          <p>Already invited to the team? <Link className="underline underline-offset-2 hover:text-ink" href="/sign-up?as=team">Create your account</Link>.</p>
+        </div>
       </AuthFrame>
     );
   }
@@ -65,6 +69,7 @@ export default async function SignUp({ searchParams }: { searchParams: SP }) {
       <Notice error={error} />
       <form action={signUp} className="space-y-4">
         <input type="hidden" name="as" value={chosen} />
+        <input type="hidden" name="role" value={typeof sp.role === "string" ? sp.role : ""} />
         <Field label="Your full name" htmlFor="full_name"><input className="input" id="full_name" name="full_name" autoComplete="name" required /></Field>
         <Field label="Email" htmlFor="email"><input className="input" id="email" name="email" type="email" autoComplete="email" required /></Field>
         <Field label="Password" htmlFor="password" hint="At least 10 characters.">

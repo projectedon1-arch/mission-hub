@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { Shell } from "@/components/Shell";
 import { Avatar, Badge, Field, Notice, PageHeader, Panel, fmtDate } from "@/components/ui";
 import { ShareLink } from "@/components/ShareLink";
+import { TEAM_POSITIONS } from "@/lib/volunteer";
 import { ROLE_LABEL, requireProfile, type Role } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
 
@@ -28,10 +29,12 @@ async function invite(fd: FormData) {
   "use server";
   const { supabase } = await requireProfile({ roles: ["admin"] });
   const email = String(fd.get("email") || "").trim().toLowerCase();
-  const role = String(fd.get("role"));
+  const pos = String(fd.get("position") || "");
+  const match = TEAM_POSITIONS.find((p) => p.name === pos);
+  const role = pos === "__admin" ? "admin" : match?.role;
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) redirect(`/staff/people?error=${enc("Enter a valid email address.")}`);
-  if (!["instructor", "staff", "admin"].includes(role)) redirect("/staff/people");
-  const { error } = await supabase.from("team_invites").upsert({ email, role, full_name: String(fd.get("full_name") || "").trim() || null, accepted_at: null });
+  if (!role) redirect(`/staff/people?error=${enc("Choose the position they were accepted for.")}`);
+  const { error } = await supabase.from("team_invites").upsert({ email, role, position: match?.name ?? null, full_name: String(fd.get("full_name") || "").trim() || null, accepted_at: null });
   if (error) redirect(`/staff/people?error=${enc(error.message)}`);
   revalidatePath("/staff/people");
   redirect(`/staff/people?ok=${enc(`Invite saved. Send ${email} the sign-up link below.`)}`);
@@ -58,7 +61,7 @@ export default async function People({ searchParams }: { searchParams: SP }) {
   const [{ data: people }, { data: all }, { data: invites }] = await Promise.all([
     query,
     supabase.from("profiles").select("role"),
-    admin ? supabase.from("team_invites").select("email, full_name, role, created_at").is("accepted_at", null).order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
+    admin ? supabase.from("team_invites").select("email, full_name, role, position, created_at").is("accepted_at", null).order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
   ]);
   const count = (r: Role) => (all ?? []).filter((p: any) => p.role === r).length;
 
@@ -68,13 +71,19 @@ export default async function People({ searchParams }: { searchParams: SP }) {
       <Notice ok={ok} error={error} />
       {admin && (
         <div className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <Panel title="Invite to the team">
+          <Panel title="Invite an accepted applicant">
             <form action={invite} className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Email" htmlFor="ie"><input id="ie" name="email" type="email" className="input" required /></Field>
                 <Field label="Name (optional)" htmlFor="in"><input id="in" name="full_name" className="input" /></Field>
               </div>
-              <Field label="Role" htmlFor="ir"><select id="ir" name="role" className="input"><option value="instructor">Instructor</option><option value="staff">Staff</option><option value="admin">Administrator</option></select></Field>
+              <Field label="Accepted for" htmlFor="ir" hint="Sets their portal role and opens their screening record.">
+                <select id="ir" name="position" className="input" defaultValue="" required>
+                  <option value="" disabled>Choose a position</option>
+                  {TEAM_POSITIONS.map((p) => <option key={p.name} value={p.name}>{p.name} ({ROLE_LABEL[p.role]})</option>)}
+                  <option value="__admin">Administrator</option>
+                </select>
+              </Field>
               <button className="btn-primary">Save invite</button>
             </form>
           </Panel>
@@ -86,7 +95,7 @@ export default async function People({ searchParams }: { searchParams: SP }) {
             {(invites ?? []).length === 0 ? <p className="px-5 py-6 text-[13px] text-muted">No open invites.</p> : (
               <table className="tbl"><tbody>
                 {(invites as any[]).map((i) => (
-                  <tr key={i.email}><td><span className="font-medium text-ink">{i.full_name || i.email}</span>{i.full_name && <div className="text-[12px] text-muted">{i.email}</div>}</td><td>{ROLE_LABEL[i.role as Role]}</td><td className="num text-[12px]">{fmtDate(i.created_at)}</td>
+                  <tr key={i.email}><td><span className="font-medium text-ink">{i.full_name || i.email}</span>{i.full_name && <div className="text-[12px] text-muted">{i.email}</div>}</td><td>{i.position ?? ROLE_LABEL[i.role as Role]}</td><td className="num text-[12px]">{fmtDate(i.created_at)}</td>
                     <td className="text-right"><form action={cancelInvite}><input type="hidden" name="email" value={i.email} /><button className="btn-ghost btn-sm">Cancel</button></form></td></tr>
                 ))}
               </tbody></table>

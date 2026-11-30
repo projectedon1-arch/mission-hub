@@ -38,7 +38,8 @@ const SignUp = z.object({
 
 export async function signUp(fd: FormData) {
   const as = String(fd.get("as") || "");
-  const back = `/sign-up${as ? `?as=${enc(as)}&` : "?"}`;
+  const role = String(fd.get("role") || "");
+  const back = `/sign-up${as ? `?as=${enc(as)}${role ? `&role=${enc(role)}` : ""}&` : "?"}`;
   const parsed = SignUp.safeParse(Object.fromEntries(fd));
   if (!parsed.success) redirect(`${back}error=${enc(parsed.error.issues[0].message)}`);
   const { full_name, email, password } = parsed.data;
@@ -46,7 +47,7 @@ export async function signUp(fd: FormData) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name, requested_role: parsed.data.as }, emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding` },
+    options: { data: { full_name, requested_role: parsed.data.as, role_interest: String(fd.get("role") || "").slice(0, 40) }, emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding` },
   });
   if (error) {
     const m = /registered|exists/i.test(error.message) ? "An account with that email already exists. Sign in instead." : error.message;

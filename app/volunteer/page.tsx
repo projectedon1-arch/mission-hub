@@ -1,31 +1,23 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { Shell } from "@/components/Shell";
 import { Badge, Field, KeyValue, Notice, PageHeader, Panel, fmtDate } from "@/components/ui";
 import { StageTrack } from "@/components/StageTrack";
 import { requireProfile } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
-import { ROLES, STAGES } from "@/lib/volunteer";
+import { STAGES } from "@/lib/volunteer";
+import { parseVolunteerApplication } from "@/lib/volunteerApp";
+import { VolunteerForm } from "@/components/VolunteerForm";
 
 export const metadata = { title: "Volunteer" };
 const enc = encodeURIComponent;
 
-const App = z.object({
-  availability: z.string().trim().min(3, "Tell us when you are available").max(500),
-  motivation: z.string().trim().min(10, "Tell us a little about why you want to serve").max(2000),
-  reference_1: z.string().trim().min(5, "Add a first reference (name, relationship, phone or email)").max(300),
-  reference_2: z.string().trim().min(5, "Add a second reference").max(300),
-});
-
 async function apply(fd: FormData) {
   "use server";
   const { supabase, profile } = await requireProfile();
-  const p = App.safeParse(Object.fromEntries(fd));
-  if (!p.success) redirect(`/volunteer?error=${enc(p.error.issues[0].message)}`);
-  const roles = fd.getAll("roles").map(String).filter((r) => ROLES.includes(r));
-  if (roles.length === 0) redirect(`/volunteer?error=${enc("Choose at least one way to serve.")}`);
-  const { error } = await supabase.from("volunteer_applications").insert({ user_id: profile.id, roles, ...p.data });
+  const parsed = parseVolunteerApplication(fd);
+  if ("error" in parsed) redirect(`/volunteer?error=${enc(parsed.error)}`);
+  const { error } = await supabase.from("volunteer_applications").insert({ user_id: profile.id, ...(parsed as { row: Record<string, unknown> }).row });
   if (error) redirect(`/volunteer?error=${enc(error.code === "23505" ? "You have already applied." : error.message)}`);
   revalidatePath("/volunteer");
   redirect(`/volunteer?ok=${enc("Thank you. Your application is in, and we will be in touch about references.")}`);
@@ -59,7 +51,7 @@ export default async function Volunteer({ searchParams }: { searchParams: SP }) 
                 <StageTrack index={idx} />
                 <div className="mt-6 border-t border-line pt-5">
                   <KeyValue items={[
-                    ["Roles", app.roles.join(", ")],
+                    [app.position ? "Position" : "Roles", app.position ?? app.roles.join(", ")],
                     ["Availability", app.availability],
                     ["References", app.references_checked ? <Badge key="r" tone="ok">Checked</Badge> : <Badge key="r">Pending</Badge>],
                     ["Vulnerable Sector Check", app.vsc_cleared ? <Badge key="v" tone="ok">Cleared</Badge> : <Badge key="v">Pending</Badge>],
@@ -79,36 +71,7 @@ export default async function Volunteer({ searchParams }: { searchParams: SP }) 
           </Panel>
         </div>
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Panel title="Apply to volunteer">
-            <form action={apply} className="space-y-5">
-              <fieldset>
-                <legend className="label">How would you like to serve?</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {ROLES.map((r) => (
-                    <label key={r} className="flex items-center gap-2.5 rounded-md border border-line-2 bg-surface px-3 py-2.5 text-[13px] has-[:checked]:border-claret has-[:checked]:bg-claret-wash/50">
-                      <input type="checkbox" name="roles" value={r} className="accent-[#7D1F2E]" /> {r}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <Field label="When are you available?" htmlFor="av"><input className="input" id="av" name="availability" placeholder="For example: Saturday mornings, one weekday evening" required /></Field>
-              <Field label="Why do you want to serve?" htmlFor="mo"><textarea className="input" id="mo" name="motivation" rows={4} required /></Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Reference 1" htmlFor="r1" hint="Name, relationship, phone or email."><input className="input" id="r1" name="reference_1" required /></Field>
-                <Field label="Reference 2" htmlFor="r2" hint="Not a family member."><input className="input" id="r2" name="reference_2" required /></Field>
-              </div>
-              <button className="btn-primary">Submit application</button>
-            </form>
-          </Panel>
-          <Panel title="Before you apply">
-            <ul className="space-y-2.5 text-[13px] text-ink-2">
-              <li>You'll need two references who are not family members.</li>
-              <li>A Vulnerable Sector Check is required before serving with anyone under 18.</li>
-              <li>All volunteers complete safeguarding training and an introductory period.</li>
-            </ul>
-          </Panel>
-        </div>
+        <div className="max-w-3xl"><VolunteerForm action={apply} /></div>
       )}
     </Shell>
   );

@@ -19,13 +19,13 @@ function Check3({ on, label }: { on: boolean; label: string }) {
 export default async function Screening({ searchParams }: { searchParams: SP }) {
   const { supabase, profile } = await requireProfile({ roles: ["staff", "admin"] });
   const { ok, error } = await msg(searchParams);
-  const { data } = await supabase.from("volunteer_applications").select("id, stage, roles, created_at, updated_at, references_checked, vsc_cleared, training_completed, introductory_ends_on, profiles(full_name)").order("created_at");
+  const { data } = await supabase.from("volunteer_applications").select("id, stage, roles, position, created_at, updated_at, references_checked, vsc_cleared, training_completed, introductory_ends_on, profiles(full_name)").order("created_at");
   const apps = (data ?? []) as any[];
   const closed = apps.filter((a) => a.stage === "declined" || a.stage === "withdrawn");
 
   return (
     <Shell profile={profile}>
-      <PageHeader kicker="Administration" title="Volunteer screening" description="Each column is a step. Nobody can be marked as serving until references, the Vulnerable Sector Check and training are all complete." />
+      <PageHeader kicker="Administration" title="Screening" description="Volunteers and invited team members. Each column is a step. Nobody can be marked as serving until references, the Vulnerable Sector Check and training are all complete." />
       <Notice ok={ok} error={error} />
       <div className="-mx-4 overflow-x-auto px-4 pb-2 lg:-mx-8 lg:px-8">
         <div className="grid min-w-[1080px] grid-cols-6 gap-3">
@@ -42,7 +42,7 @@ export default async function Screening({ searchParams }: { searchParams: SP }) 
                     <li key={a.id}>
                       <Link href={`/staff/volunteers/${a.id}`} className="block rounded-lg border border-line bg-surface p-3 transition hover:border-line-2 hover:shadow-sm">
                         <span className="flex items-center gap-2"><Avatar name={a.profiles?.full_name} size={22} /><span className="truncate text-[13px] font-medium text-ink">{a.profiles?.full_name}</span></span>
-                        <span className="mt-1.5 block truncate text-[12px] text-muted">{a.roles.join(", ")}</span>
+                        <span className="mt-1.5 block truncate text-[12px] text-muted">{a.position ?? a.roles.join(", ")}</span>{a.position && <span className="mt-1 inline-block rounded bg-sunken px-1.5 text-[10.5px] text-ink-2">Team role</span>}
                         <span className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1"><Check3 on={a.references_checked} label="REF" /><Check3 on={a.vsc_cleared} label="VSC" /><Check3 on={a.training_completed} label="TRN" /></span>
                         <span className="num mt-2 block text-[10.5px] text-faint">Since {fmtDate(a.updated_at)}</span>
                       </Link>
