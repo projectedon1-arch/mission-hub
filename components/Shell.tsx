@@ -88,7 +88,7 @@ export async function Shell({ profile, children }: { profile: Profile; children:
         <main className="mx-auto max-w-[1180px] px-4 py-8 lg:px-8">{children}</main>
 
         <footer className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-2 px-4 pb-10 text-[12px] text-faint lg:px-8">
-          <span>Anointed Mission · Not-for-profit corporation 1533130-7</span>
+          <span>© {new Date().getFullYear()} Anointed Mission</span>
           <span className="flex gap-4">
             <a className="hover:text-ink" href="https://anointedmission.ca/safeguarding/">Safeguarding</a>
             <a className="hover:text-ink" href="https://anointedmission.ca/privacy/">Privacy</a>
