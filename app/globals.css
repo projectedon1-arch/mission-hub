@@ -1,35 +1,87 @@
 @import "tailwindcss";
 
+/*
+  Mission Hub design system: "Register"
+  A record of care. Quiet paper, dark ink, one deep claret for action.
+  Type: IBM Plex Sans for reading, IBM Plex Mono for numbers, dates and records.
+*/
+
 @theme {
-  --color-paper: #FBF8F1;
-  --color-ink: #1B2A3A;
-  --color-muted: #4A4F47;
-  --color-line: #E1D8C4;
-  --color-gold: #D9A93F;
-  --color-gold-dark: #6F500F;
-  --color-gold-light: #F6E3B5;
-  --color-olive: #3F5A3C;
-  --font-serif: "DM Serif Display", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-paper: #F4F3EF;
+  --color-surface: #FFFFFF;
+  --color-sunken: #EEEDE8;
+  --color-ink: #15181D;
+  --color-ink-2: #3A3F47;
+  --color-muted: #646A73;
+  --color-faint: #8B9099;
+  --color-line: #E2E0DA;
+  --color-line-2: #D3D0C8;
+
+  --color-claret: #7D1F2E;
+  --color-claret-2: #651826;
+  --color-claret-wash: #F5E9EB;
+
+  --color-ok: #2D6A4F;
+  --color-ok-wash: #E6F0EA;
+  --color-info: #2F5687;
+  --color-info-wash: #E7EDF5;
+  --color-warn: #8A5A12;
+  --color-warn-wash: #F6EEDF;
+  --color-bad: #A23A2C;
+  --color-bad-wash: #F7E8E5;
+
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-card: 10px;
+  --shadow-card: 0 1px 0 rgba(21, 24, 29, 0.04);
 }
 
 html, body { background: var(--color-paper); color: var(--color-ink); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-h1, h2, .font-serif { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss02";
+}
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+::selection { background: var(--color-claret-wash); }
+:focus-visible { outline: 2px solid var(--color-claret); outline-offset: 2px; border-radius: 4px; }
 
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-white p-6; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition; }
-  .btn-gold { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition bg-gold text-ink hover:bg-[#c99a33]; }
-  .btn-ink { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition bg-ink text-paper hover:bg-[#25384c]; }
-  .btn-line { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition border border-ink/30 text-ink hover:border-ink; }
-  .label { @apply mb-1 block text-sm font-semibold; }
-  .input { @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-gold focus:ring-2 focus:ring-gold/30; }
-  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.14em] text-gold-dark; }
-  .pill { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold; }
-  .tbl { @apply w-full text-left text-sm; }
-  .tbl th { @apply border-b border-line px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted; }
-  .tbl td { @apply border-b border-line/70 px-3 py-2.5 align-top; }
-}
+  /* Surfaces */
+  .panel { @apply min-w-0 overflow-hidden rounded-[10px] border border-line bg-surface; box-shadow: var(--shadow-card); }
+  .panel-head { @apply flex items-center justify-between gap-3 border-b border-line px-5 py-3.5; }
+  .panel-title { @apply text-[13px] font-semibold text-ink; }
+  .panel-body { @apply p-5; }
 
-:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+  /* Labels */
+  .kicker { @apply font-mono text-[11px] uppercase tracking-[0.08em] text-muted; }
+  .h1 { @apply text-[22px] font-semibold tracking-[-0.01em] text-ink; }
+
+  /* Buttons */
+  .btn { @apply inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors disabled:opacity-50; }
+  .btn-primary { @apply inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors bg-claret text-white hover:bg-claret-2; }
+  .btn-secondary { @apply inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors border border-line-2 bg-surface text-ink hover:bg-sunken; }
+  .btn-ghost { @apply inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors text-ink-2 hover:bg-sunken; }
+  .btn-sm { @apply h-8 px-3 text-[12.5px]; }
+
+  /* Forms */
+  .label { @apply mb-1.5 block text-[12.5px] font-medium text-ink-2; }
+  .hint { @apply mt-1 text-[12px] text-muted; }
+  .input { @apply h-9 w-full rounded-md border border-line-2 bg-surface px-3 text-[14px] text-ink outline-none transition placeholder:text-faint focus:border-claret focus:ring-2 focus:ring-claret/15; }
+  textarea.input { @apply h-auto py-2; }
+  select.input { @apply pr-8; }
+
+  /* Tables */
+  .tbl { @apply w-full border-collapse text-left text-[13px]; }
+  .tbl thead th { @apply border-b border-line bg-[#FAFAF8] px-4 py-2.5 font-mono text-[11px] font-normal uppercase tracking-[0.06em] text-muted; }
+  .tbl tbody td { @apply border-b border-line px-4 py-3 align-middle text-ink-2; }
+  .tbl tbody tr:last-child td { @apply border-b-0; }
+  .tbl tbody tr:hover td { @apply bg-[#FBFBF9]; }
+
+  /* Navigation */
+  .nav-link { @apply flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] text-ink-2 transition-colors hover:bg-sunken; }
+  .nav-link[aria-current="page"] { @apply bg-sunken font-medium text-ink; box-shadow: inset 2px 0 0 var(--color-claret); }
+}

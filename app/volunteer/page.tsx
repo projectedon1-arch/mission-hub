@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { PageHead, Shell } from "@/components/Shell";
-import { Notice } from "@/components/Notice";
+import { Shell } from "@/components/Shell";
+import { Badge, Field, KeyValue, Notice, PageHeader, Panel, fmtDate } from "@/components/ui";
+import { StageTrack } from "@/components/StageTrack";
 import { requireProfile } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
 import { ROLES, STAGES } from "@/lib/volunteer";
@@ -46,41 +47,68 @@ export default async function Volunteer({ searchParams }: { searchParams: SP }) 
 
   return (
     <Shell profile={profile}>
-      <PageHead eyebrow="Serve with us" title={<>Volunteer <em>journey.</em></>} lede="Every mentor and helper is referenced, checked and trained before serving with young people. Here is where you are." />
+      <PageHeader kicker="Mine" title="Volunteering" description="Every mentor and helper is referenced, checked and trained before serving with young people." />
       <Notice ok={ok} error={error} />
       {app ? (
-        <div className="card max-w-3xl">
-          {app.stage === "declined" || app.stage === "withdrawn" ? (
-            <p>This application is {app.stage}. Questions? Email info@anointedmission.ca.</p>
-          ) : (
-            <>
-              <ol className="space-y-3">
-                {STAGES.map((s, i) => (
-                  <li key={s.key} className="flex items-center gap-3">
-                    <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${i < idx ? "bg-olive text-white" : i === idx ? "bg-gold text-ink" : "border border-line text-muted"}`}>{i < idx ? "✓" : i + 1}</span>
-                    <span className={i === idx ? "font-semibold" : i < idx ? "" : "text-muted"}>{s.label}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-6 text-sm text-muted">Roles: {app.roles.join(", ")}</p>
-              {app.stage !== "active" && <form action={withdraw} className="mt-4"><button className="text-sm underline">Withdraw my application</button></form>}
-            </>
-          )}
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <Panel title="Your application" action={<span className="num text-[12px] text-muted">Applied {fmtDate(app.created_at)}</span>}>
+            {app.stage === "declined" || app.stage === "withdrawn" ? (
+              <p className="text-[13px] text-muted">This application is {app.stage}. Questions? Email info@anointedmission.ca.</p>
+            ) : (
+              <>
+                <StageTrack index={idx} />
+                <div className="mt-6 border-t border-line pt-5">
+                  <KeyValue items={[
+                    ["Roles", app.roles.join(", ")],
+                    ["Availability", app.availability],
+                    ["References", app.references_checked ? <Badge key="r" tone="ok">Checked</Badge> : <Badge key="r">Pending</Badge>],
+                    ["Vulnerable Sector Check", app.vsc_cleared ? <Badge key="v" tone="ok">Cleared</Badge> : <Badge key="v">Pending</Badge>],
+                    ["Training", app.training_completed ? <Badge key="t" tone="ok">Complete</Badge> : <Badge key="t">Pending</Badge>],
+                  ]} />
+                </div>
+                {app.stage !== "active" && <form action={withdraw} className="mt-5 border-t border-line pt-3"><button className="text-[12.5px] text-muted underline-offset-2 hover:text-bad hover:underline">Withdraw my application</button></form>}
+              </>
+            )}
+          </Panel>
+          <Panel title="What happens next">
+            <ol className="space-y-3 text-[13px] text-ink-2">
+              {["We contact your two references.", "You complete a Vulnerable Sector Check with your local police service.", "You complete our safeguarding training.", "You serve an introductory period alongside an experienced leader."].map((t, i) => (
+                <li key={i} className="grid grid-cols-[22px_1fr] gap-2"><span className="num text-[12px] text-faint">{i + 1}.</span>{t}</li>
+              ))}
+            </ol>
+          </Panel>
         </div>
       ) : (
-        <form action={apply} className="card max-w-3xl space-y-5">
-          <fieldset><legend className="label">How would you like to serve?</legend>
-            <div className="grid gap-2 sm:grid-cols-2">{ROLES.map((r) => <label key={r} className="flex items-center gap-2 rounded-xl border border-line p-3 text-sm"><input type="checkbox" name="roles" value={r} /> {r}</label>)}</div>
-          </fieldset>
-          <div><label className="label" htmlFor="av">When are you available?</label><input className="input" id="av" name="availability" placeholder="For example: Saturday mornings, one weekday evening" required /></div>
-          <div><label className="label" htmlFor="mo">Why do you want to serve?</label><textarea className="input" id="mo" name="motivation" rows={4} required /></div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label" htmlFor="r1">Reference 1</label><input className="input" id="r1" name="reference_1" placeholder="Name, relationship, phone or email" required /></div>
-            <div><label className="label" htmlFor="r2">Reference 2</label><input className="input" id="r2" name="reference_2" placeholder="Name, relationship, phone or email" required /></div>
-          </div>
-          <p className="text-xs text-muted">References should not be family members. A Vulnerable Sector Check is required before serving with anyone under 18.</p>
-          <button className="btn-gold">Submit application</button>
-        </form>
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <Panel title="Apply to volunteer">
+            <form action={apply} className="space-y-5">
+              <fieldset>
+                <legend className="label">How would you like to serve?</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {ROLES.map((r) => (
+                    <label key={r} className="flex items-center gap-2.5 rounded-md border border-line-2 bg-surface px-3 py-2.5 text-[13px] has-[:checked]:border-claret has-[:checked]:bg-claret-wash/50">
+                      <input type="checkbox" name="roles" value={r} className="accent-[#7D1F2E]" /> {r}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <Field label="When are you available?" htmlFor="av"><input className="input" id="av" name="availability" placeholder="For example: Saturday mornings, one weekday evening" required /></Field>
+              <Field label="Why do you want to serve?" htmlFor="mo"><textarea className="input" id="mo" name="motivation" rows={4} required /></Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Reference 1" htmlFor="r1" hint="Name, relationship, phone or email."><input className="input" id="r1" name="reference_1" required /></Field>
+                <Field label="Reference 2" htmlFor="r2" hint="Not a family member."><input className="input" id="r2" name="reference_2" required /></Field>
+              </div>
+              <button className="btn-primary">Submit application</button>
+            </form>
+          </Panel>
+          <Panel title="Before you apply">
+            <ul className="space-y-2.5 text-[13px] text-ink-2">
+              <li>You'll need two references who are not family members.</li>
+              <li>A Vulnerable Sector Check is required before serving with anyone under 18.</li>
+              <li>All volunteers complete safeguarding training and an introductory period.</li>
+            </ul>
+          </Panel>
+        </div>
       )}
     </Shell>
   );

@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { PageHead, Shell } from "@/components/Shell";
-import { Notice } from "@/components/Notice";
+import { Shell } from "@/components/Shell";
+import { Avatar, Badge, Empty, Field, KeyValue, Notice, PageHeader, Panel, fmtDate } from "@/components/ui";
+import { ShieldCheck, Users } from "lucide-react";
 import { ageFrom, requireProfile } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
 
@@ -64,70 +65,94 @@ export default async function Family({ searchParams }: { searchParams: SP }) {
   const { ok, error } = await msg(searchParams);
   const { data: people } = await supabase
     .from("participants")
-    .select("id, full_name, date_of_birth, is_self, support_needs, consents(id, photo_consent, revoked_at, created_at)")
+    .select("id, full_name, date_of_birth, is_self, support_needs, consents(id, photo_consent, relationship, emergency_contact, consent_version, revoked_at, created_at)")
     .eq("account_id", profile.id).order("created_at");
 
   if (profile.role === "learner") {
-    const me = people?.find((p) => p.is_self);
+    const me = (people ?? []).find((p: any) => p.is_self) as any;
     return (
       <Shell profile={profile}>
-        <PageHead eyebrow="My details" title={<>About <em>you.</em></>} />
+        <PageHeader kicker="Mine" title="My details" description="What we hold about you as a participant." />
         <Notice ok={ok} error={error} />
-        <form action={saveSelf} className="card max-w-xl space-y-4">
-          <p className="text-sm"><b>{me?.full_name}</b> · born {me?.date_of_birth}</p>
-          <div><label className="label" htmlFor="sn">Anything that would help you take part? (optional)</label><textarea className="input" id="sn" name="support_needs" rows={3} defaultValue={me?.support_needs ?? ""} /></div>
-          <button className="btn-gold">Save</button>
-        </form>
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel title="Participant record">
+            <KeyValue items={[["Name", me?.full_name ?? "Not set"], ["Date of birth", me ? <span className="num">{fmtDate(me.date_of_birth)}</span> : "Not set"], ["Age", me ? <span className="num">{ageFrom(me.date_of_birth)}</span> : "Not set"]]} />
+          </Panel>
+          <Panel title="Support">
+            <form action={saveSelf} className="space-y-3">
+              <Field label="Anything that would help you take part?" htmlFor="sn" hint="Optional. Only the program team sees this.">
+                <textarea className="input" id="sn" name="support_needs" rows={4} defaultValue={me?.support_needs ?? ""} />
+              </Field>
+              <button className="btn-primary">Save</button>
+            </form>
+          </Panel>
+        </div>
       </Shell>
     );
   }
 
+  const kids = (people ?? []).filter((p: any) => !p.is_self) as any[];
   return (
     <Shell profile={profile}>
-      <PageHead eyebrow="My family" title={<>Your <em>children.</em></>} lede="Add each child aged 10 to 17 and give consent once. You stay in control: you request every sign-up, and you can withdraw consent at any time." />
+      <PageHeader kicker="Mine" title="Family and consent" description="Add each child aged 10 to 17 and give consent once. You request every sign-up and can withdraw consent at any time." />
       <Notice ok={ok} error={error} />
-      <div className="grid gap-6 lg:grid-cols-5">
-        <section className="space-y-4 lg:col-span-2">
-          {(people ?? []).filter((p) => !p.is_self).map((c: any) => {
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="space-y-4">
+          {kids.length === 0 && <div className="panel"><Empty icon={Users} title="No children added yet">Use the form to add your first child.</Empty></div>}
+          {kids.map((c) => {
             const active = (c.consents ?? []).find((x: any) => !x.revoked_at);
             return (
-              <div key={c.id} className="card">
-                <h3 className="text-lg font-semibold">{c.full_name}</h3>
-                <p className="text-sm text-muted">Age {ageFrom(c.date_of_birth)}</p>
-                {active ? (
-                  <div className="mt-3 flex items-center justify-between gap-2 text-sm">
-                    <span className="pill bg-[#E3EEDF] text-olive">Consent given</span>
-                    <form action={revoke}><input type="hidden" name="consent_id" value={active.id} /><button className="text-xs underline">Withdraw consent</button></form>
-                  </div>
-                ) : <p className="mt-3 text-sm text-red-800">Consent withdrawn. Contact us to restore it.</p>}
-              </div>
+              <section key={c.id} className="panel">
+                <div className="panel-head">
+                  <div className="flex items-center gap-3"><Avatar name={c.full_name} size={32} /><div><p className="text-[14px] font-medium text-ink">{c.full_name}</p><p className="num text-[12px] text-muted">Age {ageFrom(c.date_of_birth)} · born {fmtDate(c.date_of_birth)}</p></div></div>
+                  {active ? <Badge tone="ok">Consent on file</Badge> : <Badge tone="bad">Consent withdrawn</Badge>}
+                </div>
+                <div className="panel-body">
+                  {active ? (
+                    <>
+                      <KeyValue items={[
+                        ["Relationship", active.relationship],
+                        ["Emergency contact", active.emergency_contact],
+                        ["Photos and video", active.photo_consent ? "Allowed" : "Not allowed"],
+                        ["Consent given", <span key="d" className="num">{fmtDate(active.created_at)} · version {active.consent_version}</span>],
+                        ...(c.support_needs ? [["Support", c.support_needs] as [string, string]] : []),
+                      ]} />
+                      <form action={revoke} className="mt-4 border-t border-line pt-3"><input type="hidden" name="consent_id" value={active.id} /><button className="text-[12.5px] text-bad underline-offset-2 hover:underline">Withdraw consent</button></form>
+                    </>
+                  ) : (
+                    <p className="text-[13px] text-muted">Consent was withdrawn. Email info@anointedmission.ca to restore it.</p>
+                  )}
+                </div>
+              </section>
             );
           })}
-          {(people ?? []).filter((p) => !p.is_self).length === 0 && <p className="text-muted">No children added yet.</p>}
-        </section>
+        </div>
 
-        <form action={addChild} className="card space-y-4 lg:col-span-3">
-          <h2 className="text-2xl">Add a child</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label" htmlFor="fn">Child's full name</label><input className="input" id="fn" name="full_name" required /></div>
-            <div><label className="label" htmlFor="dob">Date of birth</label><input className="input" id="dob" name="date_of_birth" type="date" required /></div>
-            <div><label className="label" htmlFor="rel">Your relationship</label><input className="input" id="rel" name="relationship" placeholder="Mother, father, guardian" required /></div>
-            <div><label className="label" htmlFor="ec">Emergency contact (name and phone)</label><input className="input" id="ec" name="emergency_contact" required /></div>
-          </div>
-          <div><label className="label" htmlFor="sn">Anything that would help your child take part? (optional)</label><textarea className="input" id="sn" name="support_needs" rows={3} /></div>
-          <div className="rounded-xl bg-paper p-4 text-sm">
-            <p className="font-semibold">Parent or guardian consent</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
-              <li>I am this child's parent or legal guardian.</li>
-              <li>I agree to my child taking part in the programs I request, led by screened adults under the two-adult rule.</li>
-              <li>I understand faith is offered and never forced, and I can withdraw consent at any time.</li>
-              <li>I have read the <a className="underline" href="https://anointedmission.ca/safeguarding/">safeguarding policy</a> and <a className="underline" href="https://anointedmission.ca/privacy/">privacy policy</a>.</li>
-            </ul>
-            <label className="mt-3 flex items-start gap-2"><input type="checkbox" name="consent" required className="mt-1" /> I give consent.</label>
-            <label className="mt-2 flex items-start gap-2"><input type="checkbox" name="photo_consent" className="mt-1" /> Photos or video of my child may be used in Anointed Mission materials (optional).</label>
-          </div>
-          <button className="btn-gold">Add child and give consent</button>
-        </form>
+        <Panel title="Add a child">
+          <form action={addChild} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Child's full name" htmlFor="fn"><input className="input" id="fn" name="full_name" required /></Field>
+              <Field label="Date of birth" htmlFor="dob"><input className="input" id="dob" name="date_of_birth" type="date" required /></Field>
+              <Field label="Your relationship" htmlFor="rel"><input className="input" id="rel" name="relationship" placeholder="Mother, father, guardian" required /></Field>
+              <Field label="Emergency contact" htmlFor="ec" hint="Name and phone number."><input className="input" id="ec" name="emergency_contact" required /></Field>
+            </div>
+            <Field label="Anything that would help your child take part?" htmlFor="sn" hint="Optional. Only the program team sees this."><textarea className="input" id="sn" name="support_needs" rows={3} /></Field>
+            <div className="rounded-lg border border-line bg-paper p-4">
+              <p className="flex items-center gap-2 text-[13px] font-medium text-ink"><ShieldCheck size={15} /> Parent or guardian consent</p>
+              <ul className="mt-2.5 space-y-1.5 text-[12.5px] text-ink-2">
+                <li>I am this child's parent or legal guardian.</li>
+                <li>I agree to my child taking part in the programs I request, led by screened adults with two adults present.</li>
+                <li>I understand faith is offered and never forced, and that I can withdraw consent at any time.</li>
+                <li>I have read the <a className="underline underline-offset-2" href="https://anointedmission.ca/safeguarding/">safeguarding policy</a> and <a className="underline underline-offset-2" href="https://anointedmission.ca/privacy/">privacy policy</a>.</li>
+              </ul>
+              <div className="mt-3 space-y-2 border-t border-line pt-3 text-[13px]">
+                <label className="flex items-start gap-2.5"><input type="checkbox" name="consent" required className="mt-0.5 accent-[#7D1F2E]" /> I give consent.</label>
+                <label className="flex items-start gap-2.5 text-ink-2"><input type="checkbox" name="photo_consent" className="mt-0.5 accent-[#7D1F2E]" /> Photos or video of my child may be used in Anointed Mission materials. (Optional)</label>
+              </div>
+            </div>
+            <button className="btn-primary">Add child and record consent</button>
+          </form>
+        </Panel>
       </div>
     </Shell>
   );

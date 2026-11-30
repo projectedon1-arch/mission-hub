@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/", "/sign-in", "/sign-up", "/auth", "/consent", "/forgot-password"];
 
 export async function updateSession(request: NextRequest) {
+  if (process.env.AM_DEMO === "1" && !process.env.VERCEL) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

@@ -89,3 +89,16 @@ components/          shared layout pieces
 lib/                 Supabase clients and helpers
 supabase/migrations/ the database: tables, rules and security
 ```
+
+## Preview with sample data (developers only)
+
+```bash
+AM_DEMO=1 NEXT_PUBLIC_SUPABASE_URL=https://x.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build
+AM_DEMO=1 NEXT_PUBLIC_SUPABASE_URL=https://x.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm start
+```
+
+Set a browser cookie `am_demo_role` to `admin`, `instructor`, `parent`, `volunteer` or `learner` to see each view. Preview mode never runs on Vercel.
+
+## Database changes
+
+Run each file in `supabase/migrations` once, in order, in the Supabase SQL Editor.

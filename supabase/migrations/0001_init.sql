@@ -393,3 +393,15 @@ insert into public.programs (slug, title, summary, age_min, age_max, sort) value
  ('money-skills','Money Skills','Practical financial literacy: budgeting, saving, banking, credit and planning ahead.',10,25,6),
  ('mentorship','Mentorship','One-to-one mentoring by a screened adult volunteer for at least six months.',10,25,7),
  ('pre-teen-explorers','Pre-teen Explorers','Saturday sessions that introduce technology, faith and life skills.',10,12,8);
+
+-- Accounts created before this script ran get their profile now.
+insert into public.profiles (id, full_name)
+select id, coalesce(raw_user_meta_data->>'full_name', '') from auth.users
+on conflict (id) do nothing;
+
+-- Newer Supabase projects do not expose new tables automatically.
+-- Signed-in users can reach the tables; row level security decides which rows.
+grant select, insert, update on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update on tables to authenticated;

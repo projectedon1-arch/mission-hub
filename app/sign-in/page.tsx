@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { AuthFrame } from "@/components/Shell";
-import { Notice } from "@/components/Notice";
+import { AuthFrame } from "@/components/AuthFrame";
+import { Field, Notice } from "@/components/ui";
 import { msg, type SP } from "@/lib/site";
 import { magicLink, signIn } from "../auth/actions";
 
@@ -9,24 +9,30 @@ export const metadata = { title: "Sign in" };
 export default async function SignIn({ searchParams }: { searchParams: SP }) {
   const { ok, error, next } = await msg(searchParams);
   return (
-    <AuthFrame title="Welcome back" lede="Sign in to see your programs, your family's sign-ups and your volunteer journey.">
+    <AuthFrame
+      title="Sign in"
+      lede="Welcome back to Mission Hub."
+      footer={<>New to Anointed Mission? <Link className="font-medium text-ink underline underline-offset-2" href="/sign-up">Create an account</Link></>}
+    >
       <Notice ok={ok} error={error} />
       <form action={signIn} className="space-y-4">
         <input type="hidden" name="next" value={next ?? ""} />
-        <div><label className="label" htmlFor="email">Email</label><input className="input" id="email" name="email" type="email" autoComplete="email" required /></div>
-        <div><label className="label" htmlFor="password">Password</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" required /></div>
-        <button className="btn-gold w-full">Sign in</button>
+        <Field label="Email" htmlFor="email"><input className="input" id="email" name="email" type="email" autoComplete="email" required /></Field>
+        <Field label="Password" htmlFor="password">
+          <input className="input" id="password" name="password" type="password" autoComplete="current-password" required />
+        </Field>
+        <div className="flex items-center justify-between pt-1">
+          <Link className="text-[12.5px] text-muted underline-offset-2 hover:text-ink hover:underline" href="/forgot-password">Forgot password?</Link>
+          <button className="btn-primary min-w-[120px]">Sign in</button>
+        </div>
       </form>
-      <div className="my-6 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
-      <form action={magicLink} className="space-y-3">
-        <label className="label" htmlFor="ml">Email me a sign-in link</label>
-        <input className="input" id="ml" name="email" type="email" autoComplete="email" required />
-        <button className="btn-line w-full">Send link</button>
-      </form>
-      <p className="mt-6 flex justify-between text-sm">
-        <Link className="underline" href="/forgot-password">Forgot password?</Link>
-        <Link className="font-semibold underline" href="/sign-up">Create an account</Link>
-      </p>
+      <details className="mt-8 rounded-lg border border-line bg-surface">
+        <summary className="cursor-pointer list-none px-4 py-3 text-[13px] font-medium text-ink-2 [&::-webkit-details-marker]:hidden">Sign in with an email link instead</summary>
+        <form action={magicLink} className="flex gap-2 border-t border-line p-4">
+          <input className="input" name="email" type="email" autoComplete="email" placeholder="you@example.com" aria-label="Email for sign-in link" required />
+          <button className="btn-secondary">Send link</button>
+        </form>
+      </details>
     </AuthFrame>
   );
 }

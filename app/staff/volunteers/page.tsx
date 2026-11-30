@@ -1,71 +1,65 @@
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
-import { PageHead, Shell } from "@/components/Shell";
-import { Notice } from "@/components/Notice";
+import Link from "next/link";
+import { Check, Minus } from "lucide-react";
+import { Shell } from "@/components/Shell";
+import { Avatar, Notice, PageHeader, fmtDate } from "@/components/ui";
 import { requireProfile } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
 import { STAGES } from "@/lib/volunteer";
 
-export const metadata = { title: "Volunteers" };
-const enc = encodeURIComponent;
-const ALL = [...STAGES.map((s) => s.key), "declined", "withdrawn"] as string[];
+export const metadata = { title: "Screening" };
 
-async function update(fd: FormData) {
-  "use server";
-  const { supabase } = await requireProfile({ roles: ["staff", "admin"] });
-  const id = String(fd.get("id")); const stage = String(fd.get("stage"));
-  if (!ALL.includes(stage)) redirect("/staff/volunteers");
-  const { error } = await supabase.from("volunteer_applications").update({
-    stage,
-    references_checked: fd.get("references_checked") === "on",
-    vsc_cleared: fd.get("vsc_cleared") === "on",
-    vsc_date: String(fd.get("vsc_date") || "") || null,
-    training_completed: fd.get("training_completed") === "on",
-    introductory_ends_on: String(fd.get("introductory_ends_on") || "") || null,
-    staff_notes: String(fd.get("staff_notes") || "") || null,
-  }).eq("id", id);
-  if (error) redirect(`/staff/volunteers?error=${enc(error.message)}`);
-  revalidatePath("/staff/volunteers");
-  redirect(`/staff/volunteers?ok=${enc("Saved.")}`);
+function Check3({ on, label }: { on: boolean; label: string }) {
+  return (
+    <span title={`${label}: ${on ? "done" : "pending"}`} className={`inline-flex items-center gap-1 font-mono text-[10.5px] ${on ? "text-ok" : "text-faint"}`}>
+      {on ? <Check size={11} strokeWidth={2.5} /> : <Minus size={11} />}{label}
+    </span>
+  );
 }
 
-export default async function Volunteers({ searchParams }: { searchParams: SP }) {
+export default async function Screening({ searchParams }: { searchParams: SP }) {
   const { supabase, profile } = await requireProfile({ roles: ["staff", "admin"] });
   const { ok, error } = await msg(searchParams);
-  const { data } = await supabase.from("volunteer_applications").select("*, profiles(full_name, phone)").order("created_at");
+  const { data } = await supabase.from("volunteer_applications").select("id, stage, roles, created_at, updated_at, references_checked, vsc_cleared, training_completed, introductory_ends_on, profiles(full_name)").order("created_at");
+  const apps = (data ?? []) as any[];
+  const closed = apps.filter((a) => a.stage === "declined" || a.stage === "withdrawn");
 
   return (
     <Shell profile={profile}>
-      <PageHead eyebrow="Staff" title={<>Volunteer <em>screening.</em></>} lede="A volunteer can only be marked as serving once references, the Vulnerable Sector Check and training are complete. The database enforces this." />
+      <PageHeader kicker="Administration" title="Volunteer screening" description="Each column is a step. Nobody can be marked as serving until references, the Vulnerable Sector Check and training are all complete." />
       <Notice ok={ok} error={error} />
-      <div className="space-y-4">
-        {(data ?? []).map((a: any) => (
-          <form key={a.id} action={update} className="card grid gap-4 lg:grid-cols-3">
-            <input type="hidden" name="id" value={a.id} />
-            <div>
-              <h3 className="text-lg font-semibold">{a.profiles?.full_name}</h3>
-              <p className="text-xs text-muted">{a.profiles?.phone} · applied {a.created_at.slice(0, 10)}</p>
-              <p className="mt-2 text-sm">{a.roles.join(", ")}</p>
-              <p className="mt-2 text-sm text-muted">{a.availability}</p>
-              <details className="mt-2 text-sm"><summary className="cursor-pointer underline">Motivation and references</summary><p className="mt-2">{a.motivation}</p><p className="mt-2">1. {a.reference_1}</p><p>2. {a.reference_2}</p></details>
-            </div>
-            <div className="space-y-2 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" name="references_checked" defaultChecked={a.references_checked} /> References checked</label>
-              <label className="flex items-center gap-2"><input type="checkbox" name="vsc_cleared" defaultChecked={a.vsc_cleared} /> Vulnerable Sector Check cleared</label>
-              <label className="block">VSC date<input type="date" name="vsc_date" defaultValue={a.vsc_date ?? ""} className="input mt-1 !py-1.5" /></label>
-              <label className="flex items-center gap-2"><input type="checkbox" name="training_completed" defaultChecked={a.training_completed} /> Safeguarding training complete</label>
-              <label className="block">Introductory period ends<input type="date" name="introductory_ends_on" defaultValue={a.introductory_ends_on ?? ""} className="input mt-1 !py-1.5" /></label>
-            </div>
-            <div className="space-y-2">
-              <label className="label" htmlFor={`st-${a.id}`}>Stage</label>
-              <select id={`st-${a.id}`} name="stage" defaultValue={a.stage} className="input">{ALL.map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}</select>
-              <textarea name="staff_notes" rows={3} defaultValue={a.staff_notes ?? ""} placeholder="Staff notes (private)" className="input" />
-              <button className="btn-gold">Save</button>
-            </div>
-          </form>
-        ))}
-        {(data ?? []).length === 0 && <p className="text-muted">No applications yet.</p>}
+      <div className="-mx-4 overflow-x-auto px-4 pb-2 lg:-mx-8 lg:px-8">
+        <div className="grid min-w-[1080px] grid-cols-6 gap-3">
+          {STAGES.map((s, i) => {
+            const col = apps.filter((a) => a.stage === s.key);
+            return (
+              <section key={s.key} className="flex min-h-[320px] flex-col rounded-[10px] border border-line bg-sunken/60">
+                <header className="flex items-center justify-between px-3 py-2.5">
+                  <span className="flex items-center gap-2 text-[12.5px] font-medium text-ink"><span className="num text-[11px] text-faint">{i + 1}</span>{s.label}</span>
+                  <span className="num text-[11.5px] text-muted">{col.length}</span>
+                </header>
+                <ul className="flex-1 space-y-2 px-2 pb-2">
+                  {col.map((a) => (
+                    <li key={a.id}>
+                      <Link href={`/staff/volunteers/${a.id}`} className="block rounded-lg border border-line bg-surface p-3 transition hover:border-line-2 hover:shadow-sm">
+                        <span className="flex items-center gap-2"><Avatar name={a.profiles?.full_name} size={22} /><span className="truncate text-[13px] font-medium text-ink">{a.profiles?.full_name}</span></span>
+                        <span className="mt-1.5 block truncate text-[12px] text-muted">{a.roles.join(", ")}</span>
+                        <span className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1"><Check3 on={a.references_checked} label="REF" /><Check3 on={a.vsc_cleared} label="VSC" /><Check3 on={a.training_completed} label="TRN" /></span>
+                        <span className="num mt-2 block text-[10.5px] text-faint">Since {fmtDate(a.updated_at)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                  {col.length === 0 && <li className="px-1 py-6 text-center text-[12px] text-faint">Empty</li>}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       </div>
+      {closed.length > 0 && (
+        <p className="mt-6 text-[12.5px] text-muted">
+          Closed: {closed.map((a, i) => <span key={a.id}>{i ? ", " : ""}<Link className="underline underline-offset-2" href={`/staff/volunteers/${a.id}`}>{a.profiles?.full_name}</Link> ({a.stage})</span>)}
+        </p>
+      )}
     </Shell>
   );
 }

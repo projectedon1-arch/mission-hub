@@ -1,5 +1,5 @@
-import { AuthFrame } from "@/components/Shell";
-import { Notice } from "@/components/Notice";
+import { AuthFrame } from "@/components/AuthFrame";
+import { Field, Notice } from "@/components/ui";
 import { msg, type SP } from "@/lib/site";
 import { setPassword } from "../../auth/actions";
 
@@ -11,8 +11,10 @@ export default async function NewPassword({ searchParams }: { searchParams: SP }
     <AuthFrame title="Choose a new password">
       <Notice error={error} />
       <form action={setPassword} className="space-y-4">
-        <div><label className="label" htmlFor="password">New password</label><input className="input" id="password" name="password" type="password" minLength={10} autoComplete="new-password" required /></div>
-        <button className="btn-gold w-full">Save password</button>
+        <Field label="New password" htmlFor="password" hint="At least 10 characters.">
+          <input className="input" id="password" name="password" type="password" minLength={10} autoComplete="new-password" required />
+        </Field>
+        <button className="btn-primary w-full">Save password</button>
       </form>
     </AuthFrame>
   );

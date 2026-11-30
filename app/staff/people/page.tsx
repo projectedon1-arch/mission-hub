@@ -1,55 +1,84 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { PageHead, Shell } from "@/components/Shell";
-import { Notice } from "@/components/Notice";
-import { requireProfile, type Role } from "@/lib/auth";
+import { Search } from "lucide-react";
+import { Shell } from "@/components/Shell";
+import { Avatar, Badge, Notice, PageHeader, fmtDate } from "@/components/ui";
+import { ROLE_LABEL, requireProfile, type Role } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
 
-export const metadata = { title: "People" };
+export const metadata = { title: "People and roles" };
 const enc = encodeURIComponent;
 const ROLES: Role[] = ["learner", "parent", "volunteer", "instructor", "staff", "admin"];
 
 async function setRole(fd: FormData) {
   "use server";
   const { supabase } = await requireProfile({ roles: ["admin"] });
-  const id = String(fd.get("id")); const role = String(fd.get("role")) as Role;
+  const id = String(fd.get("id"));
+  const role = String(fd.get("role")) as Role;
   if (!ROLES.includes(role)) redirect("/staff/people");
   const { error } = await supabase.from("profiles").update({ role }).eq("id", id);
   if (error) redirect(`/staff/people?error=${enc(error.message)}`);
   revalidatePath("/staff/people");
-  redirect(`/staff/people?ok=${enc("Role updated.")}`);
+  redirect(`/staff/people?ok=${enc("Role updated and recorded in the audit log.")}`);
 }
 
 export default async function People({ searchParams }: { searchParams: SP }) {
   const { supabase, profile } = await requireProfile({ roles: ["staff", "admin"] });
   const { ok, error } = await msg(searchParams);
-  const [{ data: people }, { data: logs }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, phone, role, created_at").order("created_at", { ascending: false }).limit(500),
-    supabase.from("activity_logs").select("user_id, week_of, hours, sessions_led, participants_reached, topics, profiles(full_name)").order("week_of", { ascending: false }).limit(100),
-  ]);
+  const sp = await searchParams;
+  const role = ROLES.includes(sp.role as Role) ? (sp.role as Role) : null;
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  let query = supabase.from("profiles").select("id, full_name, phone, role, created_at").order("full_name").limit(500);
+  if (role) query = query.eq("role", role);
+  if (q) query = query.ilike("full_name", `%${q.replace(/[%_]/g, "")}%`);
+  const [{ data: people }, { data: all }] = await Promise.all([query, supabase.from("profiles").select("role")]);
   const admin = profile.role === "admin";
+  const count = (r: Role) => (all ?? []).filter((p: any) => p.role === r).length;
 
   return (
     <Shell profile={profile}>
-      <PageHead eyebrow="Staff" title={<>People and <em>roles.</em></>} lede={admin ? "Only administrators can change roles. Every change is recorded in the audit log." : "Ask an administrator to change a role."} />
+      <PageHeader kicker="Administration" title="People and roles" description={admin ? "Only administrators can change roles. Every change is recorded in the audit log." : "Ask an administrator to change someone's role."} />
       <Notice ok={ok} error={error} />
-      <div className="card overflow-x-auto">
-        <table className="tbl"><thead><tr><th>Name</th><th>Phone</th><th>Joined</th><th>Role</th></tr></thead><tbody>
-          {(people ?? []).map((p) => (
-            <tr key={p.id}><td>{p.full_name || "(no name)"}</td><td>{p.phone}</td><td>{p.created_at.slice(0, 10)}</td>
-              <td>{admin && p.id !== profile.id ? (
-                <form action={setRole} className="flex gap-2"><input type="hidden" name="id" value={p.id} /><select name="role" defaultValue={p.role} className="input !w-auto !py-1.5">{ROLES.map((r) => <option key={r}>{r}</option>)}</select><button className="btn-line !py-1.5">Save</button></form>
-              ) : p.role}</td></tr>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          <Link href="/staff/people" className={`rounded-md border px-3 py-1.5 text-[12.5px] ${!role ? "border-ink bg-ink text-white" : "border-line-2 bg-surface text-ink-2 hover:bg-sunken"}`}>Everyone <span className="num ml-1 text-[11px] opacity-60">{(all ?? []).length}</span></Link>
+          {ROLES.map((r) => (
+            <Link key={r} href={`/staff/people?role=${r}`} className={`rounded-md border px-3 py-1.5 text-[12.5px] ${role === r ? "border-ink bg-ink text-white" : "border-line-2 bg-surface text-ink-2 hover:bg-sunken"}`}>
+              {ROLE_LABEL[r]} <span className="num ml-1 text-[11px] opacity-60">{count(r)}</span>
+            </Link>
           ))}
-        </tbody></table>
+        </div>
+        <form className="relative" role="search">
+          {role && <input type="hidden" name="role" value={role} />}
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+          <input name="q" defaultValue={q} placeholder="Search by name" className="input !h-8 !w-56 pl-8 text-[13px]" aria-label="Search by name" />
+        </form>
       </div>
-      <h2 className="mt-10 text-2xl">Instructor activity</h2>
-      <div className="card mt-4 overflow-x-auto">
-        <table className="tbl"><thead><tr><th>Week of</th><th>Instructor</th><th>Hours</th><th>Sessions</th><th>Reached</th><th>Topics</th></tr></thead><tbody>
-          {(logs ?? []).map((l: any, i) => <tr key={i}><td className="whitespace-nowrap">{l.week_of}</td><td>{l.profiles?.full_name}</td><td>{l.hours}</td><td>{l.sessions_led}</td><td>{l.participants_reached}</td><td>{l.topics}</td></tr>)}
-          {(logs ?? []).length === 0 && <tr><td colSpan={6} className="text-muted">No entries yet.</td></tr>}
-        </tbody></table>
-      </div>
+      <section className="panel overflow-x-auto">
+        <table className="tbl">
+          <thead><tr><th>Name</th><th>Phone</th><th>Joined</th><th>Role</th></tr></thead>
+          <tbody>
+            {(people ?? []).map((p: any) => (
+              <tr key={p.id}>
+                <td><span className="flex items-center gap-2.5"><Avatar name={p.full_name} size={26} /><span className="font-medium text-ink">{p.full_name || "No name yet"}</span>{p.id === profile.id && <Badge dot={false}>You</Badge>}</span></td>
+                <td className="num text-[12.5px]">{p.phone ?? <span className="text-faint">None</span>}</td>
+                <td className="num text-[12.5px]">{fmtDate(p.created_at)}</td>
+                <td>
+                  {admin && p.id !== profile.id ? (
+                    <form action={setRole} className="flex items-center gap-1.5">
+                      <input type="hidden" name="id" value={p.id} />
+                      <select name="role" defaultValue={p.role} className="input !h-8 !w-auto text-[12.5px]" aria-label={`Role for ${p.full_name}`}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+                      <button className="btn-secondary btn-sm">Save</button>
+                    </form>
+                  ) : <span className="text-ink-2">{ROLE_LABEL[p.role as Role]}</span>}
+                </td>
+              </tr>
+            ))}
+            {(people ?? []).length === 0 && <tr><td colSpan={4} className="py-10 text-center text-muted">No one matches.</td></tr>}
+          </tbody>
+        </table>
+      </section>
     </Shell>
   );
 }

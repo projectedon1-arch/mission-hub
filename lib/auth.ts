@@ -19,6 +19,15 @@ export async function requireProfile(opts: { roles?: Role[]; allowNotOnboarded?:
   return { supabase, user, profile };
 }
 
+export const ROLE_LABEL: Record<Role, string> = {
+  learner: "Participant",
+  parent: "Parent or guardian",
+  volunteer: "Volunteer",
+  instructor: "Instructor",
+  staff: "Staff",
+  admin: "Administrator",
+};
+
 export const isStaff = (r: Role) => r === "staff" || r === "admin";
 export const isInstructor = (r: Role) => r === "instructor" || isStaff(r);
 

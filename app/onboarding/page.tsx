@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { AuthFrame } from "@/components/Shell";
-import { Notice } from "@/components/Notice";
+import { AuthFrame } from "@/components/AuthFrame";
+import { Field, Notice } from "@/components/ui";
 import { ageFrom, requireProfile } from "@/lib/auth";
 import { msg, type SP } from "@/lib/site";
 
@@ -41,32 +41,34 @@ export default async function Onboarding({ searchParams }: { searchParams: SP })
   const { profile } = await requireProfile({ allowNotOnboarded: true });
   if (profile.onboarded) redirect("/dashboard");
   const { error } = await msg(searchParams);
+  const roles: [string, string, string][] = [
+    ["parent", "Parent or guardian", "Add your children aged 10 to 17, give consent and request places."],
+    ["learner", "Participant, 18 to 25", "Request places in programs for yourself."],
+    ["volunteer", "Volunteer or mentor", "Apply to serve. Screening comes before any contact with young people."],
+  ];
   return (
-    <AuthFrame title="Welcome to Mission Hub" lede="Tell us a little about you so we can show you the right things.">
+    <AuthFrame title="Set up your account" lede="Two quick details so we can show you the right things.">
       <Notice error={error} />
-      <form action={complete} className="space-y-5">
-        <div><label className="label" htmlFor="full_name">Full name</label><input className="input" id="full_name" name="full_name" defaultValue={profile.full_name} required /></div>
-        <div><label className="label" htmlFor="phone">Phone (optional)</label><input className="input" id="phone" name="phone" type="tel" autoComplete="tel" /></div>
+      <form action={complete} className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Full name" htmlFor="full_name"><input className="input" id="full_name" name="full_name" defaultValue={profile.full_name} required /></Field>
+          <Field label="Phone (optional)" htmlFor="phone"><input className="input" id="phone" name="phone" type="tel" autoComplete="tel" /></Field>
+        </div>
         <fieldset>
           <legend className="label">I am joining as</legend>
-          <div className="space-y-2">
-            {[
-              ["parent", "A parent or guardian", "Sign up your children aged 10 to 17 and give consent."],
-              ["learner", "A participant aged 18 to 25", "Sign yourself up for programs."],
-              ["volunteer", "A volunteer or mentor", "Apply to serve. Screening comes first."],
-            ].map(([v, t, d], i) => (
-              <label key={v} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-gold has-[:checked]:bg-gold-light/40">
-                <input type="radio" name="role" value={v} defaultChecked={i === 0} className="mt-1" />
-                <span><span className="block font-semibold">{t}</span><span className="text-sm text-muted">{d}</span></span>
+          <div className="overflow-hidden rounded-lg border border-line bg-surface">
+            {roles.map(([v, t, d], i) => (
+              <label key={v} className="flex cursor-pointer items-start gap-3 border-b border-line p-4 last:border-b-0 has-[:checked]:bg-claret-wash/60">
+                <input type="radio" name="role" value={v} defaultChecked={i === 0} className="mt-1 accent-[#7D1F2E]" />
+                <span><span className="block text-[13.5px] font-medium text-ink">{t}</span><span className="mt-0.5 block text-[12.5px] text-muted">{d}</span></span>
               </label>
             ))}
           </div>
         </fieldset>
-        <div>
-          <label className="label" htmlFor="dob">Date of birth (participants only)</label>
+        <Field label="Your date of birth" htmlFor="dob" hint="Needed only if you are joining as a participant.">
           <input className="input" id="dob" name="date_of_birth" type="date" />
-        </div>
-        <button className="btn-gold w-full">Continue</button>
+        </Field>
+        <button className="btn-primary w-full">Continue</button>
       </form>
     </AuthFrame>
   );
