@@ -22,6 +22,8 @@ async function createCohort(fd: FormData) {
     ends_on: String(fd.get("ends_on") || "") || null,
     schedule_note: String(fd.get("schedule_note") || "") || null,
     location: String(fd.get("location") || "") || null,
+    age_min: Number(fd.get("age_min")) || null,
+    age_max: Number(fd.get("age_max")) || null,
   });
   if (error) redirect(`/cohorts?error=${enc(error.message)}`);
   revalidatePath("/cohorts");
@@ -88,6 +90,10 @@ export default async function Cohorts({ searchParams }: { searchParams: SP }) {
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Starts" htmlFor="st"><input id="st" type="date" name="starts_on" className="input" /></Field>
                 <Field label="Ends" htmlFor="en"><input id="en" type="date" name="ends_on" className="input" /></Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Youngest age" htmlFor="amin" hint="Optional."><input id="amin" type="number" min="10" max="25" name="age_min" className="input num" /></Field>
+                <Field label="Oldest age" htmlFor="amax" hint="Optional."><input id="amax" type="number" min="10" max="25" name="age_max" className="input num" /></Field>
               </div>
               <Field label="Schedule" htmlFor="sc"><input id="sc" name="schedule_note" className="input" placeholder="Saturdays, 10:00 am" /></Field>
               <Field label="Location" htmlFor="lo"><input id="lo" name="location" className="input" placeholder="1780 Albion Rd, or Online" /></Field>

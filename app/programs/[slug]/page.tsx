@@ -27,7 +27,7 @@ export default async function Program({ params, searchParams }: { params: Promis
   const { supabase, profile } = await requireProfile();
   const { ok, error } = await msg(searchParams);
   const [{ data: program }, { data: people }, { data: mine }] = await Promise.all([
-    supabase.from("programs").select("id, slug, title, summary, age_min, age_max, cohorts(id, name, starts_on, ends_on, schedule_note, location, open_for_requests)").eq("slug", slug).maybeSingle(),
+    supabase.from("programs").select("id, slug, title, summary, age_min, age_max, cohorts(id, name, starts_on, ends_on, schedule_note, location, open_for_requests, age_min, age_max)").eq("slug", slug).maybeSingle(),
     supabase.from("participants").select("id, full_name, date_of_birth, consents(revoked_at), is_self").eq("account_id", profile.id).order("full_name"),
     supabase.from("enrolments").select("cohort_id, status, participants!inner(full_name, account_id)").eq("participants.account_id", profile.id),
   ]);
@@ -76,12 +76,12 @@ export default async function Program({ params, searchParams }: { params: Promis
                     {requested.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">{requested.map((r: any, i: number) => <span key={i} className="flex items-center gap-2 text-[12.5px] text-ink-2">{r.participants.full_name} <EnrolmentBadge status={r.status} /></span>)}</div>
                     )}
-                    {canRequest && c.open_for_requests && eligible.length > 0 && (
+                    {canRequest && c.open_for_requests && eligible.some((x) => { const a = ageFrom(x.date_of_birth); return a >= (c.age_min ?? 0) && a <= (c.age_max ?? 99); }) && (
                       <form action={requestPlace} className="mt-3 flex flex-wrap gap-2">
                         <input type="hidden" name="slug" value={p.slug} />
                         <input type="hidden" name="cohort_id" value={c.id} />
                         <select name="participant_id" className="input !h-8 !w-auto text-[13px]" aria-label="Who is joining">
-                          {eligible.map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
+                          {eligible.filter((x) => { const a = ageFrom(x.date_of_birth); return a >= (c.age_min ?? 0) && a <= (c.age_max ?? 99); }).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
                         </select>
                         <button className="btn-primary btn-sm">Request a place</button>
                       </form>

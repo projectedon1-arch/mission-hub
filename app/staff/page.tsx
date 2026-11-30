@@ -15,9 +15,10 @@ export default async function Reports() {
     supabase.from("participants").select("id", { count: "exact", head: true }),
     supabase.from("consents").select("id", { count: "exact", head: true }).is("revoked_at", null),
   ]);
+  const { data: interest } = await supabase.from("program_interests").select("program_id");
   const byProgram = ((programs ?? []) as any[]).map((p) => {
     const rows = ((enrol ?? []) as any[]).filter((e) => e.cohorts?.program_id === p.id);
-    return { title: p.title, approved: rows.filter((r) => r.status === "approved").length, waiting: rows.filter((r) => r.status === "requested" || r.status === "waitlisted").length };
+    return { title: p.title, approved: rows.filter((r) => r.status === "approved").length, waiting: rows.filter((r) => r.status === "requested" || r.status === "waitlisted").length + ((interest ?? []) as any[]).filter((x) => x.program_id === p.id).length };
   });
   const maxP = Math.max(1, ...byProgram.map((b) => b.approved + b.waiting));
   const weeks = new Map<string, number>();
@@ -38,7 +39,7 @@ export default async function Reports() {
         <Stat label="Teaching, 12 weeks" value={totalHours.toFixed(1)} sub="Hours logged by instructors" />
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Enrolment by program" action={<span className="flex gap-3 text-[11.5px] text-muted"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-ink-2" />Approved</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-line-2" />Waiting</span></span>}>
+        <Panel title="Enrolment by program" action={<span className="flex gap-3 text-[11.5px] text-muted"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-ink-2" />Approved</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-line-2" />Waiting or interested</span></span>}>
           <ul className="space-y-3">
             {byProgram.map((b) => (
               <li key={b.title} className="grid grid-cols-[minmax(0,150px)_1fr_48px] items-center gap-3 text-[13px]">

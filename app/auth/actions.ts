@@ -29,6 +29,7 @@ export async function magicLink(fd: FormData) {
 }
 
 const SignUp = z.object({
+  as: z.enum(["parent", "learner", "volunteer", "team"]),
   full_name: z.string().trim().min(2, "Enter your full name").max(120),
   email: z.string().trim().email("Enter a valid email address"),
   password: z.string().min(10, "Use at least 10 characters for your password"),
@@ -36,16 +37,22 @@ const SignUp = z.object({
 });
 
 export async function signUp(fd: FormData) {
+  const as = String(fd.get("as") || "");
+  const back = `/sign-up${as ? `?as=${enc(as)}&` : "?"}`;
   const parsed = SignUp.safeParse(Object.fromEntries(fd));
-  if (!parsed.success) redirect(`/sign-up?error=${enc(parsed.error.issues[0].message)}`);
+  if (!parsed.success) redirect(`${back}error=${enc(parsed.error.issues[0].message)}`);
   const { full_name, email, password } = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name }, emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding` },
+    options: { data: { full_name, requested_role: parsed.data.as }, emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding` },
   });
-  if (error) redirect(`/sign-up?error=${enc(error.message)}`);
+  if (error) {
+    const m = /registered|exists/i.test(error.message) ? "An account with that email already exists. Sign in instead." : error.message;
+    redirect(`${back}error=${enc(m)}`);
+  }
+  if (data.session) redirect("/onboarding");
   redirect(`/sign-in?ok=${enc("Account created. Check your email to confirm your address, then sign in.")}`);
 }
 

@@ -37,8 +37,8 @@ const programs = [
 ].map(([slug, title, summary, age_min, age_max], i) => ({ id: `p${i}`, slug, title, summary, age_min, age_max, active: true, sort: i }));
 
 const cohorts = [
-  { id: "c1", program_id: "p5", name: "Winter 2027 · Ages 13 to 17", schedule_note: "Saturdays, 10:00 am", location: "1780 Albion Rd", starts_on: day(-21), ends_on: day(60), open_for_requests: true, created_at: day(-30) },
-  { id: "c2", program_id: "p1", name: "Foundations · Ages 13 to 17", schedule_note: "Saturdays, 1:00 pm", location: "1780 Albion Rd", starts_on: day(-14), ends_on: day(70), open_for_requests: true, created_at: day(-25) },
+  { id: "c1", program_id: "p5", name: "Winter 2027 · Ages 13 to 17", age_min: 13, age_max: 17, schedule_note: "Saturdays, 10:00 am", location: "1780 Albion Rd", starts_on: day(-21), ends_on: day(60), open_for_requests: true, created_at: day(-30) },
+  { id: "c2", program_id: "p1", name: "Foundations · Ages 13 to 17", age_min: 13, age_max: 17, schedule_note: "Saturdays, 1:00 pm", location: "1780 Albion Rd", starts_on: day(-14), ends_on: day(70), open_for_requests: true, created_at: day(-25) },
   { id: "c3", program_id: "p0", name: "Sunday youth study", schedule_note: "Sundays, 6:00 pm", location: "1780 Albion Rd and online", starts_on: day(-40), ends_on: null, open_for_requests: true, created_at: day(-45) },
   { id: "c4", program_id: "p7", name: "Explorers · Spring", schedule_note: "Saturdays, 11:00 am", location: "1780 Albion Rd", starts_on: day(30), ends_on: day(90), open_for_requests: false, created_at: day(-3) },
 ];
@@ -107,7 +107,9 @@ function personById(id: any) {
 /* Join helpers that mirror the select() shapes the pages use */
 function shape(table: string, me: any): any[] {
   switch (table) {
-    case "profiles": return [...Object.values(P), ...extraPeople];
+    case "profiles": return [me, ...Object.values(P), ...extraPeople];
+    case "program_interests": return [];
+    case "team_invites": return [{ email: "ngozi@example.com", full_name: "Ngozi Eke", role: "instructor", created_at: day(-1), accepted_at: null }];
     case "programs": return programs.map((p) => ({ ...p, cohorts: cohorts.filter((c) => c.program_id === p.id) }));
     case "cohorts": return cohorts.map((c) => ({
       ...c, programs: progOf(c.id), enrolments: enrolments.filter((e) => e.cohort_id === c.id), sessions: sessions.filter((s) => s.cohort_id === c.id),
@@ -176,10 +178,15 @@ function builder(table: string, me: any) {
 export async function demoClient() {
   const jar = await cookies();
   const role = (jar.get("am_demo_role")?.value ?? "admin") as keyof typeof P;
-  const me = P[role] ?? P.admin;
+  const fresh = jar.get("am_demo_new")?.value;
+  const me: any = fresh
+    ? { id: fresh === "parent" ? "u-par" : fresh === "learner" ? "u-lrn" : "u-new", full_name: "Grace Okafor", phone: null, role: fresh === "team" ? "instructor" : "learner", onboarded: false, created_at: day(0) }
+    : P[role] ?? P.admin;
+  if (fresh) (P as any).fresh = me;
   return {
     auth: {
-      getUser: async () => ({ data: { user: { id: me.id, email: `${me.full_name.split(" ")[0].toLowerCase()}@example.com` } }, error: null }),
+      getUser: async () => ({ data: { user: { id: me.id, email: `${(me.full_name || "new").split(" ")[0].toLowerCase()}@example.com`, user_metadata: { requested_role: fresh } } }, error: null }),
+      updateUser: async () => ({ data: {}, error: null }),
       signOut: async () => ({ error: null }),
     },
     from: (table: string) => builder(table, me),
